@@ -111,3 +111,43 @@ TruQalis has **zero monthly subscriptions** and **zero per-seat fees**. Instead,
 * **"Tru"** *(Deep Slate)* — Strong, honest engineering foundations.
 * **"Q"** *(Blue → Emerald Green → Purple Gradient)* — **Blue** represents clear cloud structure and reliable data flow; **Emerald Green** represents quality, growth, and agility; **Purple** represents modern AI intelligence and connection.
 * **"alis"** *(Soft Slate)* — Clean, balanced harmony across teams.
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section connects TruQalis's product workflow, industry extensibility, Coin billing, and brand design tokens directly to their code implementations across the monorepo.
+
+## 1. How the 4-Step Product Flow Maps to Code
+
+```mermaid
+flowchart LR
+    Step1["Step 1: Brainstorm\n(External LLM Chat)"] -->|"MCP Write Tools\n(/api/v1/write/*)"| Step2["Step 2: Ingest\n(mcp/src/writers/*.js)"]
+    Step2 -->|"Persists to MongoDB\n& Restores to Dexie"| Step3["Step 3: Refine in Studio\n(client/src/pages/*)"]
+    Step3 -->|"Indexes Chunks into\nmcp_chunks"| Step4["Step 4: Build in IDE\n(searchProjectContext &\ngetBlueprint)"]
+```
+
+## 2. Project Creation, Industry Extensibility & 7-Tool Wiring
+
+| Codebase File | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/RecentList.jsx` & `components/RecentList/NewProjectModal.jsx` | Lists team projects (`/recent`), creates new projects (`POST /api/project/sync`), and stamps `industryType` (active launch vertical: `'commercial software development'`). |
+| `client/src/pages/RecentProjectChildPage.jsx` | Project hub mounted at `/project/:id`. Checks `activeProject.industryType === 'commercial software development'`, initializes default child records in Dexie, and renders the **7 Studio tool cards** (`AI API Model Config`, `REST API Builder`, `Database Schema`, `Project Document`, `Project Management`, `Testing Management`, `Stats`). |
+| `typeToToolMap` in `RecentProjectChildPage.jsx` | Maps UI card types (`database`, `api`, `doc`, `management`, `testing`, `analytics`, `modelOptimizer`) to per-user RBAC boolean flags (`dbEditor`, `apiBuilder`, `docDesigner`, `agilePlanner`, `qaTesting`, `analytics`, `modelOptimizer`) stored on `Project.js`. |
+| `website/app/pricing/page.tsx` & `client/src/components/settings/BillingTab.jsx` | Implement the Coin-based Pay-As-You-Go pricing UI (1 Free Welcome Coin, Project Credit Coin, Project Renew Coin) and workspace coin status display. |
+
+## 3. Brand Logo & Color Token Reference
+
+Implemented in `client/src/components/BrandLogo.jsx`, `client/public/icon.svg`, and `website/components/navigation-bar.tsx`:
+
+| Wordmark Part | Tailwind Token | Hex Code | Usage Notes |
+| :--- | :--- | :--- | :--- |
+| **`Tru`** (Prefix) | `slate-800` | `#1E293B` | Bold primary foreground (inverts cleanly in dark mode). |
+| **`Q`** (Start) | `sky-500` / `blue-500` | `#0EA5E9` / `#3B82F6` | Cloud architecture & data reliability. |
+| **`Q`** (Mid) | `emerald-500` | `#10B981` | Quality assurance, agility & growth. |
+| **`Q`** (End — Website) | `purple-500` | `#A855F7` | AI intelligence & connectivity (`from-blue-500 via-emerald-500 to-purple-500`). |
+| **`alis`** (Suffix) | `slate-500` | `#64748B` | Balanced secondary muted foreground. |
+
+## 4. Adding a Future Industry Vertical (Developer Tip)
+
+* Because `Project.js` and `RecentProjectChildPage.jsx` branch on `project.industryType`, onboarding a future vertical (such as *Digital Marketing* or *Accounting*) only requires adding the new `industryType` option in `NewProjectModal.jsx` and rendering its vertical-specific studio cards inside `RecentProjectChildPage.jsx` without breaking commercial software projects.

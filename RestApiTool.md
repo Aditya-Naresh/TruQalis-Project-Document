@@ -74,3 +74,61 @@ Suppose you are building an **Appointment Booking App**:
 * **Success reply:** Confirmation number and calendar summary.
 * **Error reply:** "Sorry, that time slot was just taken — please pick another time."
 * Now your mobile app builder, web builder, tester, and AI assistant all follow the exact same rule!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **REST API Builder Tool** to its frontend components, local Dexie store, Express endpoints, MongoDB model, and MCP adapters in plain English.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    DBTool["Database Schema\n(db.diagrams)"] -.->|"Field Linking"| UI["ApiBuilderPage.jsx\n(EndpointWidget + Tester)"]
+    UI <-->|"Live Reads & Edits"| Dexie["Local Dexie DB\n(apiDesigns)"]
+    Dexie <-->|"/api/apidesign"| API["Express Server\n(apiDesignController.js)"]
+    API <-->|"Mongoose"| Mongo[("MongoDB\n(ApiDesign)")]
+    Mongo <-->|"Chunker & API Writer"| MCP["MCP Server\n(api.js & apiDocWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/ApiBuilderPage.jsx` | Main page mounted at `/builder/:id`. Wraps the workspace in `ApiStudioContext`. |
+| `client/src/components/ApiBuilder/ApiStudioContext.jsx` | Holds active endpoints (`widgets`), tags, reusable schemas, security schemes, and auto-save logic. |
+| `client/src/components/ApiBuilder/ProjectExplorer.jsx` | Left sidebar listing folders/tags and endpoints with direct red delete icons. |
+| `client/src/components/ApiBuilder/EndpointWidget/` | Modular tabs for editing one endpoint: `MethodHeader.jsx`, `ParamsTab.jsx`, `HeadersTab.jsx`, `AuthTab.jsx`, `BodyTab.jsx`, `ResponsesTab.jsx`, `OptimizationTab.jsx`, and `DocTab.jsx`. |
+| `client/src/components/ApiBuilder/DatabaseFieldSelector.jsx` | Reads columns from the project's Database Schema so users can bind request/response fields directly to DB columns. |
+| `client/src/components/ApiBuilder/importExportUtils.js` | Converts between TruQalis `ApiDesign` state, **OpenAPI 3.0 / Swagger 2.0 (JSON & YAML)**, and **Postman Collection v2.1**. |
+| `client/src/components/Simulator/RealApiTester.jsx` | Built-in HTTP runner and mock simulator (`SubComponents/EnvironmentManager.jsx`, `HistoryPanel.jsx`, `MockConsole.jsx`, `MockInterface.jsx`, `utils/mockDataGenerator.js`). |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.apiDesigns` (physical store `_c_asset_05`) — keyed by `apiDesignId` (matches `projectId`).
+* **MongoDB Model (`server/models/ApiDesign.js`):**
+  * Key fields: `apiDesignId`, `projectId`, `teamId`, `title`, `apiInfo` (`version`, `basePath`, `servers[]`), `tags[]`, `widgets[]` (individual endpoint definitions with HTTP method, path, params, headers, auth, request body, and status responses), `components` (`schemas`, `securitySchemes`), and `compiledSchema` (OpenAPI-compatible output).
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Mounted at `/api/apidesign` with the 25 MB `bulkJson` parser in `server/index.js`.)*
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `GET /api/apidesign/:projectId` | `apiDesignController.getApiDesigns` | Loads all API design specifications for the project. |
+| `POST /api/apidesign/:projectId` | `apiDesignController.saveApiDesign` | Upserts the project's endpoints, schemas, and compiled OpenAPI structure. |
+| `DELETE /api/apidesign/:projectId/:apiDesignId` | `apiDesignController.deleteApiDesign` | Deletes an API design document cleanly. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/api.js`):** Indexes every endpoint (`api_endpoint`) and shared data model (`api_schema`) so coding agents can look up exact routes, payloads, and status codes.
+* **Blueprint Reader (`mcp/src/retrieval/blueprint.js`):** `getBlueprint` with `section: "api"` returns all endpoints and schemas in compact `apidoc` Markdown.
+* **AI Write Tool (`mcp/src/writers/apiDocWriter.js`):** `writeApi` (`POST /api/v1/write/apidoc`) accepts either concise `apidoc` Markdown (`## METHOD /path`) or OpenAPI 3.0 JSON, merges matching endpoints by HTTP verb + path, rebuilds `widgets` and `compiledSchema`, and re-indexes automatically.
+* **Format Guidance:** Call `getInstruction` with topic `"writeApi"`.
+
+## 6. Where to Make Changes (Developer Tips)
+
+* **Adding a new endpoint tab or auth type:** Add or edit the tab inside `client/src/components/ApiBuilder/EndpointWidget/` and make sure `importExportUtils.js` preserves any new fields during OpenAPI/Postman export.
+* **Updating AI write parsing:** If you add a new field to `widgets[]`, update `mcp/src/writers/apiDocWriter.js` so MCP-created endpoints match UI-created endpoints 100%.

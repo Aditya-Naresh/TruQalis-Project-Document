@@ -68,3 +68,66 @@ Suppose your agency has 4 weeks to launch a **Gym Membership App**:
 * **Week 3 Sprint:** Monthly payment checkout and QR check-in pass.
 * **Week 4 Sprint:** Quality testing, client review, and launch!
 Every morning, the team opens the board, drags finished cards to **Done**, and stays completely aligned without long status meetings.
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **Project Management Tool** to its React views, local Dexie tables, Express CRUD endpoints, MongoDB schemas, and MCP task tools.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    UI["ManagementPage.jsx\n(Kanban, Sprint, WBS & TimeFrame)"] <-->|"Live Reads & Drag-Drop"| Dexie["Local Dexie DB\n(agileManagements, managementTasks,\nmanagementColumns, managementSprints)"]
+    Dexie <-->|"/api/management/:projectId/*"| API["Express Server\n(managementController.js)"]
+    API <-->|"Mongoose"| Mongo[("MongoDB\n(AgileManagement, ManagementTask,\nManagementColumn, ManagementSprint)")]
+    Mongo <-->|"Chunker & Tasks Writer"| MCP["MCP Server\n(tasks.js & tasksWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/ManagementPage.jsx` | Main page mounted at `/management/:id`. |
+| `client/src/components/Management/ManagementContext.jsx` | Central state provider managing tasks, Kanban columns, sprints, filters, and optimistic local + cloud updates. |
+| `client/src/components/Management/Workspace.jsx` & `Layout.jsx` | View switcher bar toggling between Kanban Board, Sprint Planner, WBS Planner, and TimeFrame. |
+| `Management/TodoBoard/KanbanBoard.jsx` | Drag-and-drop board powered by `@dnd-kit` (`KanbanColumn.jsx`, `TaskCard.jsx`, `QuickAddInput.jsx`, `ColumnCreateModal.jsx`, `ColumnEditModal.jsx`). |
+| `client/src/components/Management/TaskOverlay.jsx` | Slide-over / modal editor for editing task title, description, priority, status column, sprint assignment, and due dates. |
+| `client/src/components/Management/SprintPlanner.jsx` | Groups tasks into time-boxed sprints and tracks sprint capacity/progress. |
+| `client/src/components/Management/WbsPlanner.jsx` | Hierarchical Work Breakdown Structure view for splitting epics/milestones into subtasks. |
+| `client/src/components/Management/TimeFrame.jsx` | Calendar/timeline schedule visualization of sprints and task dates. |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.agileManagements` (`_c_asset_11`) — board-level settings per `projectId`.
+  * `db.managementColumns` (`_c_asset_13`) — Kanban columns (`todo`, `inProgress`, `review`, `done`, or custom columns) with sort order.
+  * `db.managementSprints` (`_c_asset_14`) — sprint definitions (`sprintId`, `projectId`, `name`, `goal`, `startDate`, `endDate`, `status`).
+  * `db.managementTasks` (`_c_asset_12`) — individual task records (`taskId`, `projectId`, `columnId`, `sprintId`, `title`, `description`, `priority`, `status`, `order`).
+* **MongoDB Models (`server/models/`):**
+  * `AgileManagement.js`, `ManagementColumn.js`, `ManagementSprint.js`, and `ManagementTask.js`.
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Mounted at `/api/management` in `server/routes/management.js` → `managementController.js`.)*
+
+| Method & Route | What It Does |
+| :--- | :--- |
+| `GET / POST /api/management/:projectId/tasks` | Lists all project tasks or creates a new task. |
+| `PUT / DELETE /api/management/:projectId/tasks/:taskId` | Updates task status/column/details or deletes a task. |
+| `GET / POST /api/management/:projectId/columns` | Lists Kanban columns or adds a custom column. |
+| `PUT / DELETE /api/management/:projectId/columns/:columnId` | Renames/reorders a column or removes it. |
+| `GET / POST /api/management/:projectId/sprints` | Lists sprints or creates a new sprint cycle. |
+| `PUT / DELETE /api/management/:projectId/sprints/:sprintId` | Updates sprint dates/status or deletes a sprint. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/tasks.js`):** Indexes every task (`task`) and sprint (`sprint`) so AI coding editors can query open sprint items.
+* **Blueprint Reader (`mcp/src/retrieval/blueprint.js`):** `getBlueprint` with `section: "tasks"` returns all sprints and tasks as a clean Markdown checklist.
+* **AI Write Tool (`mcp/src/writers/tasksWriter.js`):** `writeTasks` (`POST /api/v1/write/tasks`) parses `## Sprint: Name` headings and checkbox items (`- [ ]` Todo, `- [-]` In Progress, `- [x]` Done) with `(priority: High)` tags, merging updates by task title.
+* **Format Guidance:** Call `getInstruction` with topic `"writeTasks"`.
+
+## 6. Where to Make Changes (Developer Tips)
+
+* **Adding a new task property (e.g., story points or assignee):** Add the field to `server/models/ManagementTask.js`, pass it through `managementController.js`, expose it in `TaskOverlay.jsx` & `TaskCard.jsx`, and include it in `mcp/src/writers/tasksWriter.js` if AI agents should read/write it.

@@ -62,3 +62,54 @@ This is one of TruQalis's smartest guardrails:
 Imagine mid-project, a developer renames the `price` field inside your **Products** database table to `unitPrice`:
 * Without TruQalis, the **Checkout API** and **Invoice Screen** might silently break because they are still looking for `price`.
 * With the **Stats & Impact Tool**, TruQalis flags a **High-Risk Ripple Alert** showing which APIs rely on `Products`, reminding the team to update them together in two minutes instead of debugging a broken checkout on launch day!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section explains how the **Stats & Project Health Tool** calculates live metrics, tracks cross-tool dependencies, generates Ripple-Effect (`ImpactReport`) alerts, and syncs lifecycle events.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    Studios["Edits in DB, API,\nDocs, Tasks, or MCP"] -->|"Logs CREATE / UPDATE / DELETE"| LC["LifecycleContext.jsx\n(lifecycleEvents)"]
+    LC -->|"Checks Dependencies"| IA["ImpactAnalysisContext.jsx\n(impactReports & notifications)"]
+    Dexie["All Project Dexie Tables\n(diagrams, apiDesigns,\nfrdDocuments, managementTasks)"] -->|"Live Aggregation"| UI["AnalyticsPage.jsx\n(/analytics/:id)"]
+    IA --> UI
+    Dexie <-->|"/api/project/backup & /restore"| Mongo[("MongoDB\n(LifecycleEvent, ImpactReport,\nDependency, Notification)")]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/AnalyticsPage.jsx` | Main dashboard page mounted at `/analytics/:id`. Aggregates counts from local Dexie stores and renders all health and impact cards. |
+| `client/src/context/LifecycleContext.jsx` | Global provider wrapping the app (`App.jsx`). Logs `LifecycleEvent` entries whenever artifacts change and caches per-project RBAC access (`fetchProjectAccess`). |
+| `client/src/context/ImpactAnalysisContext.jsx` | Evaluates downstream dependencies when tables, columns, or endpoints are modified, computes severity (`Low`, `Medium`, `High`, `Critical`), saves `ImpactReport` items, and triggers `Notification` alerts. |
+| `Analytics/HealthScore.jsx` & `TechDebtMeter.jsx` | Compute the 0–100 overall project readiness score and technical debt indicator. |
+| `Analytics/DatabaseMetrics.jsx` & `ApiMetrics.jsx` | Summarize table/column/relation counts, HTTP verb distribution, and API authentication coverage. |
+| `Analytics/SprintVelocityMetrics.jsx` & `TaskProgress.jsx` | Render Kanban completion percentages and sprint velocity charts from `db.managementTasks` and `db.managementSprints`. |
+| `Analytics/ComponentInventory.jsx` & `AuditRecommendations.jsx` | List all project artifacts and surface plain-English actionable recommendations. |
+| `Analytics/ImpactReportPanel.jsx` | Displays ripple-effect risk alerts and affected downstream modules. |
+| `lifecycle/SystemLog.jsx` & `notification/NotificationDropdown.jsx` | Show chronological audit logs and top-bar unread alert badges. |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.lifecycleEvents` (`_c_asset_16`, primary key `eventId`)
+  * `db.dependencies` (`_c_asset_17`)
+  * `db.impactReports` (`_c_asset_18`)
+  * `db.notifications` (`_c_asset_19`, primary key `notificationId`)
+* **MongoDB Models (`server/models/`):**
+  * `LifecycleEvent.js`, `Dependency.js`, `ImpactReport.js`, `Notification.js`, and `ChangeLog.js`.
+
+## 4. Backend Sync & MCP Integration
+
+* **Cloud Persistence (`server/controllers/projectController.js`):** Unlike individual studios that have dedicated CRUD routes, `lifecycleEvents`, `dependencies`, `impactReports`, and `notifications` sync in bulk via `POST /api/project/backup`, `GET /api/project/restore`, and `GET /api/project/sync-delta`.
+* **MCP Lifecycle Audit (`mcp/src/writers/lifecycleWriter.js`):** Whenever an external AI tool writes schemas, slices, APIs, tasks, or tests through the MCP server, `lifecycleWriter.js` records the corresponding lifecycle event in MongoDB so the Stats tool reflects AI-authored changes alongside human edits!
+
+## 5. Where to Make Changes (Developer Tips)
+
+* **Tuning the Health Score formula:** Edit `client/src/components/Analytics/HealthScore.jsx` and `AuditRecommendations.jsx`.
+* **Adding new cross-tool dependency checks:** Update `client/src/context/ImpactAnalysisContext.jsx` where `DatabaseFieldSelector` links and endpoint-to-table references are inspected.

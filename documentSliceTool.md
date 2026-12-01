@@ -85,3 +85,70 @@ Imagine building an **Online Course Platform**:
 * In **Slices**, you create clear cards for *Student Sign-Up*, *Video Lesson Player*, *Instructor Payout Rules*, and *7-Day Refund Policy*.
 * In **Architecture**, you add a simple flowchart showing how a student completes quizzes to unlock their certificate.
 * In **Composer**, you export the whole plan into a clean PDF for the founder to approve — while your AI coding assistant reads each finalized Slice automatically!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **Project Document & Slice Tool** (`DocStudio`) to its frontend components, local Dexie stores, Express routes, MongoDB collections, and MCP writers.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    UI["DocDesignerPage.jsx\n(Slice, Architecture,\nResearch & Composer Tabs)"] <-->|"Live Reads & Edits"| Dexie["Local Dexie DB\n(frdDocuments, frdDocumentDatas,\ndesignBoards, designBoardDatas)"]
+    Dexie <-->|"/api/frd & /api/designboard"| API["Express Server\n(frdController &\ndesignBoardController)"]
+    API <-->|"Mongoose"| Mongo[("MongoDB\n(FrdDocument, FrdDocumentData,\nDesignBoard, DesignBoardData)")]
+    Mongo <-->|"Chunker & 3 Writers"| MCP["MCP Server\n(documents.js &\nmarkdownWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/DocDesignerPage.jsx` | Route page mounted at `/designer/:id`. |
+| `client/src/components/DocDesigner/DocStudio.jsx` | Top-level controller managing the 4 studio tabs (`Slice`, `Architecture`, `Research`, `Composer`), local/cloud persistence, and slice state. |
+| `DocDesigner/SubComponents/ResearchBoard.jsx` & `SliceCard.jsx` | Renders the grid of categorized **Slices**, search/category filters, Pin toggle, and status badges (`Drafting`, `Finalized`, `Archived`). |
+| `DocDesigner/SubComponents/EditOverlay.jsx` | Full modal editor for a single Slice, including category picker and the **Copy dropdown** (*Copy as Markdown* & *Copy as Plain Text*). |
+| `DocDesigner/SubComponents/Constants.js` | Defines the **16 official slice categories** (`overview`, `persona`, `functional`, `scope`, `uiux`, `data`, `integration`, `infrastructure`, `logic`, `security`, `milestones`, `legal`, `metrics`, `dev_preference`, `qa`, `ai_integration`). |
+| `DocDesigner/SubComponents/ArchitectureStudio.jsx` | Multi-sheet Mermaid diagram editor with wrapping sheet tabs, live `MermaidRenderer.jsx`, starter snippets (`DiagramTemplates.js`), and image download. |
+| `DocDesigner/SubComponents/MarketResearchStudio.jsx` | Multi-sheet spreadsheet editor (`columns` + `rows`) for Competitor Matrices, TAM/SAM/SOM, SWOT, and Persona tables. |
+| `DocDesigner/SubComponents/Composer.jsx` & `composerExport.js` | Rich-text full document builder (`react-quill-new`) with PDF (`jspdf`) and Markdown (`turndown`) export. |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.frdDocuments` (`_c_asset_06`) & `db.frdDocumentDatas` (`_c_asset_07`) — store `frdId` (matches `projectId`), `title`, serialized slice sheets (`content`), `architectureSheets[]`, `marketResearchSheets[]`, and Composer HTML (`draftFRD`).
+  * `db.designBoards` (`_c_asset_08`) & `db.designBoardDatas` (`_c_asset_09`) — visual board metadata and page payloads.
+* **MongoDB Models (`server/models/`):**
+  * `FrdDocument.js` & `FrdDocumentData.js`
+  * `DesignBoard.js` & `DesignBoardData.js`
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Both routes use the 25 MB `bulkJson` parser in `server/index.js`.)*
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `GET /api/frd/:frdId` | `frdController.getFrd` | Loads slices, architecture diagrams, research tables, and Composer draft. |
+| `POST /api/frd/:frdId` | `frdController.saveFrd` | Saves updated document slices, diagrams, research sheets, and Composer draft. |
+| `GET /api/designboard/:boardId` | `designBoardController.getDesignBoard` | Loads visual design board records. |
+| `POST /api/designboard/:boardId` | `designBoardController.saveDesignBoard` | Saves visual design board updates. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/documents.js`):** Indexes every slice (`doc_slice`), architecture diagram sheet, and market research sheet for hybrid search.
+* **Blueprint Sections (`mcp/src/retrieval/blueprint.js`):** Supports three distinct sections in `getBlueprint`:
+  1. `"document_slices"` — requirement cards
+  2. `"architecture_diagram"` — Mermaid diagram sheets
+  3. `"research_data"` — market research tables
+* **Three Dedicated AI Write Tools (`mcp/src/writers/markdownWriter.js`):**
+  1. `writeDocumentSlices` (`POST /api/v1/write/doc-slices` or `/write/md`) — parses `## [category] Title` blocks into slices and supports `renameSlices` by ID or old title.
+  2. `writeArchitectureDiagram` (`POST /api/v1/write/architecture`) — creates or merges Mermaid diagram sheets.
+  3. `writeResearchData` (`POST /api/v1/write/research`) — converts Markdown tables into spreadsheet `columns` + `rows`.
+
+## 6. Where to Make Changes & Important Gotchas
+
+* **Adding a slice category:** Add it in `DocDesigner/SubComponents/Constants.js`, `mcp/src/tools/definitions.js`, `mcp/src/writers/markdownWriter.js`, and `mcp/src/guidance/instructions.js`.
+* **Gotcha #1 (No empty stub slices):** `markdownWriter.js` rejects bare `#` document titles and empty/single-line heading stubs — every slice written via MCP must contain substantive inner content.
+* **Gotcha #2 (Legacy `sheet-1` cleanup):** `DocStudio.jsx`, `markdownWriter.js`, and `projectController.js` strip legacy empty `sheet-1` placeholders so blank ghost cards never appear in the Slice board.

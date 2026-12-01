@@ -53,3 +53,51 @@ Starting on TruQalis takes just a couple of minutes:
 3. **Pick a unique Workspace Name** — TruQalis checks instantly to make sure your team name is available.
 4. **Verify your account** and receive your **1 Free Project Credit Coin** automatically.
 5. **Install TruQalis Studio** — right from the welcome screen (or Download page), install the fast TruQalis Studio desktop/web app onto your computer in one click and start building your first project immediately!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** The `website/` workspace (`d:\TruQalis\website`) is a **Next.js 16.2 (App Router) + React 19 + TypeScript 5.7 + Tailwind CSS 4.2** application running on port `3000` in local development.
+
+## 1. Team Onboarding & Registration Flow
+
+```mermaid
+sequenceDiagram
+    participant Visitor as "Browser (website /register)"
+    participant Server as "Express Server (Port 5000)"
+    participant Mongo as "MongoDB (User, Team, TeamMembership, OTP)"
+    participant PWA as "TruQalis Studio PWA (/download)"
+
+    Visitor->>Server: "POST /api/auth/check-workspace (validates unique slug)"
+    Visitor->>Server: "POST /api/auth/send-otp & /verify-otp"
+    Visitor->>Server: "POST /api/auth/register-team (owner + workspaceType)"
+    Server->>Mongo: "Creates User, Team (1 Free Coin), TeamMembership"
+    Server-->>Visitor: "Success + Redirects to /register-success"
+    Visitor->>PWA: "Installs Studio Desktop/Mobile PWA"
+```
+
+## 2. Next.js App Router Map (`d:\TruQalis\website\`)
+
+| Route | Source File | Plain-English Role |
+| :--- | :--- | :--- |
+| `/` | `app/page.tsx` | Main marketing landing page (hero, 3-step bar, platform pillars, Founder vs. Tech Team sections). |
+| `/sdlcplatform` | `app/sdlcplatform/page.tsx` | Showcases the **16 Challenges Guarding** matrix and **18 Key Features**. |
+| `/ai-connectivity` | `app/ai-connectivity/page.tsx` | Visualizes the MCP chunking → embedding → hybrid vector/keyword search pipeline and supported IDEs. |
+| `/document` & `/document/[slug]` | `app/document/page.tsx` & `[slug]/page.tsx` | Public technical documentation portal driven by `lib/document-data.ts`, `components/document-sidebar.tsx`, and `components/document-detail-client.tsx`. |
+| `/pricing` | `app/pricing/page.tsx` | Renders the Coin-based Pay-As-You-Go pricing page (Welcome Gift Banner, Project Credit Coin, Project Renew Coin). |
+| `/register` & `/register-success` | `app/register/page.tsx` & `register-success/page.tsx` | Multi-step workspace registration (`organization` vs. `creator`) and post-signup PWA install guide. |
+| `/about`, `/help`, `/policy`, `/terms` | `app/about/...`, `app/help/...` | Company story, FAQ/support center, privacy policy, and terms of service. |
+| `/sitemap.xml` & `/robots.txt` | `app/sitemap.ts` & `app/robots.ts` | Dynamic SEO metadata routes generated automatically at build time. |
+
+## 3. Shared UI Components & Data (`website/`)
+
+* `components/navigation-bar.tsx` & `components/footer.tsx` — Top responsive navbar (with 3-stop gradient `Q` wordmark) and site footer.
+* `components/cta-section.tsx` & `components/text-carousel.tsx` — Reusable animated call-to-action banners and hero text rotators (`framer-motion`).
+* `components/enquiry-modal.tsx` — Service inquiry modal for prospective enterprise clients.
+* `lib/document-data.ts` — Structured documentation articles categorized under `ai-mcp`, `guardrails`, `marketplace`, `execution`, and `architecture`.
+
+## 4. Where to Make Changes (Developer Tips)
+
+* **Adding or editing a public docs article on the website:** Add or edit the entry inside `website/lib/document-data.ts` — both `/document` and `/document/[slug]` render automatically from that list.
+* **Environment URLs:** Optional public URLs (`NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_STUDIO_URL`) configure cross-links between the marketing site and the deployed Studio PWA.

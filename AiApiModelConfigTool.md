@@ -62,3 +62,58 @@ Before launching an AI feature to thousands of users, open the **Cost & Token In
 5. **Adjust the model dials** — choose your preferred AI model, keep creativity low for factual tasks, and set a sensible length limit.
 6. **Check the Cost Inspector** to verify that each run is fast and affordable.
 7. **Mark as Production** so your engineering team and coding AI use the exact approved configuration!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **AI API Model Config Tool** (`ApiModelOptimizer`) to its frontend files, token calculator, local Dexie store, Express API, MongoDB model, and MCP prompt writer.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    UI["ApiModelOptimizerPage.jsx\n(Prompting, Sandbox Eval\n& Token Inspector)"] <-->|"Live Reads & Edits"| Dexie["Local Dexie DB\n(apiModelOptimizers)"]
+    Dexie <-->|"GET, PUT & DELETE\n/api/model-optimizer/:id"| API["Express Server\n(apiModelOptimizerController.js)"]
+    API <-->|"Mongoose"| Mongo[("MongoDB\n(ApiModelOptimizer)")]
+    Mongo <-->|"Chunker & Prompt Writer"| MCP["MCP Server\n(modelOptimizer.js &\nmodelConfigWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/ApiModelOptimizerPage.jsx` | Main studio page mounted at `/optimizer/:id`. Loads local Dexie record and syncs changes to `/api/model-optimizer/:id`. |
+| `ApiModelOptimizer/PromptingTab.jsx` | System instruction editor supporting `{{variable}}` placeholders, model parameter sliders (`temperature`, `topP`, `maxTokens`, `responseFormat`), versioning, and `draft` / `production` status tags. |
+| `ApiModelOptimizer/SandboxEvalTab.jsx` & `evalConfig.js` | Interactive test bench for evaluating prompts against sample variable inputs (uses `/api/gemini-proxy` in Vite dev when testing Gemini models). |
+| `ApiModelOptimizer/TokenInspectorModal.jsx` & `modelPricing.js` | Counts exact tokens client-side via `js-tiktoken` and calculates estimated per-1K / per-1M call costs across major LLM models. |
+| `ApiModelOptimizer/CodeExportModal.jsx` | Generates ready-to-copy SDK integration snippets from the active prompt configuration. |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.apiModelOptimizers` (physical store `_c_asset_20`) — keyed by `optimizerId` (matches `projectId`).
+* **MongoDB Model (`server/models/ApiModelOptimizer.js`):**
+  * Key fields: `optimizerId`, `projectId`, `teamId`, `title`, `systemPrompting` (`activePromptId`, `prompts[]` where each prompt contains `id`, `title`, `systemInstruction`, `variables[]`, `parameters`, ` outputSchema`, `version`, `status`), and `lastModified`.
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Mounted at `/api/model-optimizer` in `server/routes/apiModelOptimizer.js` → `apiModelOptimizerController.js`.)*
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `GET /api/model-optimizer/:id` | `getOptimizer` | Fetches prompt configurations and model settings for the project. |
+| `PUT /api/model-optimizer/:id` | `updateOptimizer` | Upserts system prompts, variables, and model parameters. |
+| `DELETE /api/model-optimizer/:id` | `deleteOptimizer` | Deletes the optimizer record when a resource is removed. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/modelOptimizer.js`):** Indexes every prompt profile so coding agents can search approved system prompts and variable names.
+* **Blueprint Reader (`mcp/src/retrieval/blueprint.js`):** `getBlueprint` with `section: "model_configuration"` returns all prompt profiles, parameters, variables, and output schemas.
+* **AI Write Tool (`mcp/src/writers/modelConfigWriter.js`):** `writePrompts` (`POST /api/v1/write/model-config`) parses `## Prompt: Title`, parameters, `### System Instruction`, `### Variables`, and `### Output Schema`, merging matching prompts by title.
+* **Format Guidance:** Call `getInstruction` with topic `"writePrompts"`.
+
+## 6. Where to Make Changes (Developer Tips)
+
+* **Updating LLM pricing tables:** Edit `client/src/components/ApiModelOptimizer/modelPricing.js` whenever OpenAI, Google Gemini, or Anthropic update per-million token prices.
+* **Default initialization:** When a new commercial software project opens in `RecentProjectChildPage.jsx`, a starter `Core API Assistant` prompt profile is seeded automatically if `db.apiModelOptimizers` is empty.

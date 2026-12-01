@@ -87,3 +87,69 @@ Imagine you are building a **Food Delivery App**:
 * You draw a line from **Restaurants** to **Menu Items** (each restaurant has many dishes).
 * You draw lines from **Customers** and **Restaurants** to **Orders**.
 * In five minutes, the business owner, project manager, developer, and AI assistant all see the exact same picture — with zero confusion.
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **Database Schema Tool** directly to its frontend files, local Dexie stores, Express routes, MongoDB collections, and MCP tools in simple, practical English.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    UI["DbSchemaPage.jsx\n(Relational or NoSQL Canvas)"] <-->|"Live Reads & Edits"| Dexie["Local Dexie DB\n(diagrams & diagramDatas)"]
+    Dexie <-->|"/api/diagram & /api/dev-db"| API["Express Server\n(diagramController & devDbController)"]
+    API <-->|"Mongoose Read/Write"| Mongo[("MongoDB\n(Diagram, DiagramData,\nDevelopmentDatabase)")]
+    Mongo <-->|"Chunker & DBML Writer"| MCP["MCP Server\n(database.js & dbmlWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/DbSchemaPage.jsx` | Main entry page mounted at `/database/:id`. Loads diagram state and switches between Relational and Document modes. |
+| `client/src/components/DbStudio/DbStudioContext.jsx` | Central React state holding active tables/collections, selected engine, zoom/pan, and save triggers. |
+| `client/src/components/DbStudio/Workspace.jsx` & `WhitespaceCanvas.jsx` | Visual canvas for **Relational (SQL)** mode (`WhitespaceTable.jsx`, `WhitespaceRelationship.jsx`, `TableDesignerDrawer.jsx`). |
+| `client/src/components/DbStudio/NonRelationalWorkspace.jsx` & `NonRelationalCanvas.jsx` | Visual canvas and drawers for **Non-Relational (NoSQL / Document)** mode (`CollectionDesignerDrawer.jsx`, `NonRelationalSidebar.jsx`). |
+| `client/src/components/DbStudio/ProjectExplorer.jsx` | Left sidebar tree for browsing and deleting tables/collections (Cancel button appears before Confirm Delete). |
+| `client/src/components/DbStudio/TableDataEditor.jsx` & `CollectionDataEditor.jsx` | Spreadsheet-like editors for entering sample rows/documents and testing queries (`QueryTab.jsx`). |
+| `client/src/components/DbStudio/importers/` | `sqlImporter.js` and `dbmlImporter.js` — convert imported SQL or DBML text into visual canvas objects. |
+| `client/src/components/DbStudio/generators/` | Code generators exporting schemas into **9 languages**: `sql.js`, `javascript.js`, `python.js`, `go.js`, `rust.js`, `java.js`, `csharp.js`, and `php.js`. |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.diagrams` (physical store `_c_asset_02`) — stores `diagramId` (matches `projectId`), `name`, `databaseType`, and `lastModified`.
+  * `db.diagramDatas` (physical store `_c_asset_03`) — stores canvas coordinates, `tables[]`, `columns[]`, `relationships[]`, `enums[]`, and `notes[]`.
+* **MongoDB Models (`server/models/`):**
+  * `Diagram.js` — lightweight metadata record (`diagramId`, `projectId`, `teamId`, `name`, `databaseType`).
+  * `DiagramData.js` — full visual ERD canvas payload linked by `diagramId`.
+  * `DevelopmentDatabase.js` — normalized relational `tables[]`, NoSQL `collections[]`, and sample mock records used across tools and MCP.
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Note: Both route groups use the 25 MB `bulkJson` body parser in `server/index.js` so large schemas never fail with payload-too-large errors.)*
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `GET /api/diagram/:diagramId` | `diagramController.getDiagram` | Fetches diagram metadata and visual canvas data. |
+| `POST /api/diagram/:diagramId` | `diagramController.saveDiagram` | Creates or updates a diagram record. |
+| `PUT /api/diagram/:diagramId/sync` | `diagramController.syncDiagram` | Syncs local Dexie diagram changes to MongoDB. |
+| `GET /api/dev-db/:projectId` | `devDbController.getDevDb` | Returns normalized tables/collections for the project. |
+| `PUT /api/dev-db/:projectId/sync` | `devDbController.syncDevDb` | Saves updated tables, fields, and sample rows to `DevelopmentDatabase`. |
+| `POST /api/dev-db/:projectId/migrate` | `devDbController.migrateFromErd` | Converts visual ERD tables into `DevelopmentDatabase` records. |
+| `GET /api/dev-db/mock/:projectId/:tableName` | `devDbController.getMockData` | Serves sample table rows for mock testing. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/`):** `database.js` and `diagrams.js` split each table/collection and relationship into individual searchable chunks (`db_table`, `db_relationship`).
+* **Blueprint Reader (`mcp/src/retrieval/blueprint.js`):** Passing `section: "schema"` to `getBlueprint` (`POST /api/v1/blueprint`) returns the full schema in clean DBML format.
+* **AI Write Tool (`mcp/src/writers/dbmlWriter.js`):** `writeSchema` (`POST /api/v1/write/dbml`) parses DBML (`Table`, `Enum`, `Ref`), merges matching tables in place while keeping existing canvas coordinates, updates `diagrams`, `diagramdatas`, and `developmentdatabases`, and triggers vector re-indexing.
+* **Format Guidance (`mcp/src/guidance/instructions.js`):** Topics `"writeSchema:relational"` and `"writeSchema:nonrelational"` teach AI agents exact DBML rules before writing.
+
+## 6. Where to Make Changes (Developer Tips)
+
+* **Adding a new database data type:** Update `client/src/data/datatypes.js` and `client/src/data/databases.js`.
+* **Adding a new language code generator:** Add a generator file in `client/src/components/DbStudio/generators/`, export it in `generators/index.js`, and wire its tab into `CodePreview.jsx` / `NonRelationalCodePreview.jsx`.
+* **Gotcha to remember:** A single `writeSchema` MCP call handles either relational tables **or** non-relational collections at one time — never mix both database styles in one write call.

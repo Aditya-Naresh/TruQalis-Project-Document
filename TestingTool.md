@@ -67,3 +67,61 @@ At the top of the tool, you get:
    * If it works just like the *Expected Result*, mark it **Passed**.
    * If something goes wrong, write what happened in *Actual Result* and mark it **Failed** so developers can fix it right away.
 6. **Filter by Failed / Critical** before release day until every important check turns green!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section maps the **Testing Management Tool** to its React page, local Dexie store, Express API, MongoDB schema, and MCP QA writer.
+
+## 1. End-to-End Data Flow
+
+```mermaid
+flowchart LR
+    UI["TestingPage.jsx\n(Functionality, Usability\n& Security Suites)"] <-->|"Offline-First Cache"| Dexie["Local Dexie DB\n(testingDesigns)"]
+    UI <-->|"GET & PUT /api/testing/:id"| API["Express Server\n(testingDesignController.js)"]
+    API <-->|"Mongoose"| Mongo[("MongoDB\n(TestingDesign)")]
+    Mongo <-->|"Chunker & QA Writer"| MCP["MCP Server\n(testing.js & testingWriter.js)"]
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/TestingPage.jsx` | Main page mounted at `/testing/:id`. Normalizes test records, loads instant local Dexie cache first, syncs remote `/api/testing/:id`, and handles CRUD + filtering. |
+| `client/src/components/Testing/TestingTabNav.jsx` | Category tab switcher (`functionality`, `usability`, `security`). |
+| `client/src/components/Testing/TestingMetricsBar.jsx` | Calculates and displays total tests, Passed, Failed, Pending counts, and live pass-rate progress bar. |
+| `client/src/components/Testing/TestingConstants.js` | Defines `TESTING_CATEGORIES`, `STATUS_OPTIONS` (`Pending`, `Passed`, `Failed`), and `PRIORITY_OPTIONS` (`Low`, `Medium`, `High`, `Critical`). |
+
+## 3. Local Storage & Cloud Database Models
+
+* **Local Browser DB (`client/src/data/db.js`):**
+  * `db.testingDesigns` (physical store `_c_asset_10`) — keyed by `testingId` (matches `projectId`).
+* **MongoDB Model (`server/models/TestingDesign.js`):**
+  * Top-level fields: `testingId`, `projectId`, `teamId`, `title`, `lastModified`, and `tests[]`.
+  * Each item inside `tests[]` stores:
+    * `id` (UUID)
+    * `category` (`functionality`, `usability`, `security`, or `performance` via MCP)
+    * `priority` (`Low`, `Medium`, `High`, `Critical`)
+    * `status` (`Pending`, `Passed`, `Failed`)
+    * `title`, `precautions`, `steps`, `expectedResult`, `actualResult`, `environment`, `targetSla`, `note`
+
+## 4. Backend Express API Routes (`server/`)
+
+*(Mounted at `/api/testing` in `server/routes/testingDesign.js` → `testingDesignController.js`.)*
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `GET /api/testing/:id` | `testingDesignController.getTestingDesign` | Fetches the QA test suite for `testingId` / `projectId`. |
+| `PUT /api/testing/:id` | `testingDesignController.updateTestingDesign` | Saves updated test cases and metadata to MongoDB and invalidates team restore cache. |
+
+## 5. MCP Server Connection (`mcp/`)
+
+* **Search Indexing (`mcp/src/indexer/chunkers/testing.js`):** Chunks QA test cases so AI coding tools can search failing or critical test cases by keyword or feature.
+* **Blueprint Reader (`mcp/src/retrieval/blueprint.js`):** `getBlueprint` with `section: "test_cases"` returns the entire QA test suite in structured Markdown.
+* **AI Write Tool (`mcp/src/writers/testingWriter.js`):** `writeTestCases` (`POST /api/v1/write/tests`) parses Markdown category headings (`## Functionality`, `## Usability`, `## Security`, `## Performance`) and checkbox items (`- [ ]` Pending, `- [x]` Passed) with child bullets (`steps:`, `expected:`, `precautions:`), merging updates cleanly by test title.
+* **Format Guidance:** Call `getInstruction` with topic `"writeTestCases"`.
+
+## 6. Where to Make Changes & Important Gotchas
+
+* **Category normalization gotcha:** Notice in `TestingPage.jsx` (`normalizeTests`), the UI currently normalizes categories onto the 3 visible UI tabs (`functionality`, `usability`, `security`). If you add a 4th visible tab (such as `performance`) to the UI, add `'performance'` to both `TESTING_CATEGORIES` in `TestingConstants.js` and `validCategories` inside `TestingPage.jsx`!

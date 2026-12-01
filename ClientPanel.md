@@ -58,3 +58,61 @@ From inside your project overview in TruQalis Studio, you stay 100% in charge:
 4. **Select which modules** you want the client to see (for example: *Milestones*, *Documents*, and *Task Progress*).
 5. **Copy the shareable link** and send it to your client along with their password.
 6. **Check Discussions** whenever your client posts feedback or approves a milestone!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** This section explains how the **Client Transparency Panel** works across regular browsers (outside the PWA gate), verifies project passwords, serves filtered read-only data, and stores client discussions.
+
+## 1. End-to-End Request Flow
+
+```mermaid
+sequenceDiagram
+    participant Owner as "Project Owner (Studio PWA)"
+    participant Server as "Express Server (project & public routes)"
+    participant Mongo as "MongoDB (Project & ClientDiscussion)"
+    participant Client as "External Client Browser (/client-portal/:id)"
+
+    Owner->>Server: "PUT /api/project/:id/transparency (password, brand, shared modules)"
+    Server->>Mongo: "Saves Project.transparencyConfig"
+    Client->>Server: "POST /api/public/project/:id/auth (portal password)"
+    Server-->>Client: "Returns portal session access"
+    Client->>Server: "GET /api/public/project/:id (fetches approved read-only modules)"
+    Client->>Server: "POST /api/public/project/:id/discussions (posts feedback)"
+    Server->>Mongo: "Persists ClientDiscussion thread"
+```
+
+## 2. Key Codebase Files (`client/`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/App.jsx` (line 188) | Mounts `/client-portal/:id` **outside** `<PwaOnlyRoute>` so external clients can open shared links in any normal mobile or desktop browser without installing the Studio PWA! |
+| `client/src/pages/ClientPortalPage.jsx` | Handles password prompt screen, white-label header branding, and tab switching for external clients. |
+| `ClientPortal/ClientDashboard.jsx` | Renders executive milestone progress and high-level delivery KPIs. |
+| `ClientPortal/ClientSharedModules.jsx` | Renders read-only previews of only the specific modules enabled in `transparencyConfig`. |
+| `ClientPortal/ClientReport.jsx` | Displays structured status reports and submitted feedback/issue tickets. |
+| `ClientPortal/ClientDiscussion.jsx` | Interactive discussion board where clients create threads and post comments. |
+| `RecentList/TransparencyModal.jsx` | Modal inside `RecentProjectChildPage.jsx` where project admins toggle portal access, set the password, customize brand title, and choose shared modules. |
+
+## 3. Cloud Database Models (`server/models/`)
+
+* **`Project.js` (`transparencyConfig` subdocument):** Stores `enabled` (boolean), `password` (portal access password), `brandName` (white-label display name), and module visibility flags.
+* **`ClientDiscussion.js`:** Stores discussion threads per `projectId`, including thread `title`, `authorName`, `status` (`open`, `resolved`, etc.), `comments[]`, and timestamps.
+
+## 4. Backend Express API Routes (`server/`)
+
+| Method & Route | Controller | What It Does |
+| :--- | :--- | :--- |
+| `PUT /api/project/:projectId/transparency` | `projectController.updateTransparency` | Authenticated owner/admin route to update portal settings, password, and module toggles. |
+| `POST /api/public/project/:projectId/auth` | `publicController.authenticateProject` | Validates the client's portal password before unlocking data. |
+| `GET /api/public/project/:projectId` | `publicController.getPublicProject` | Returns white-label metadata and **only** the read-only data for shared modules (never exposes unshared studio data). |
+| `POST /api/public/project/:projectId/feedback` | `publicController.submitFeedback` | Submits client feedback or issue tickets (`GET .../tickets` lists them). |
+| `GET / POST /api/public/project/:projectId/discussions` | `publicController` | Lists or creates client discussion threads. |
+| `POST /api/public/project/:projectId/discussions/:discussionId/comments` | `publicController.addDiscussionComment` | Appends a reply to an existing discussion thread. |
+| `PUT /api/public/project/:projectId/discussions/:discussionId/status` | `publicController.updateDiscussionStatus` | Marks a discussion thread as resolved or open. |
+
+## 5. Where to Make Changes & Security Gotchas
+
+* **Never leak unshared fields:** If you add a new Studio module preview to the Client Portal, filter its fields inside `server/controllers/publicController.js` (`getPublicProject`) — never send raw internal documents to the client browser and rely on frontend hiding alone.
+* **Keep route outside PWA guard:** Always keep `/client-portal/:id` above `<PwaOnlyRoute>` in `client/src/App.jsx` so external clients are never redirected away when opening links in Chrome/Safari.

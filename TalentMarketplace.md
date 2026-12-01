@@ -49,3 +49,45 @@ Every Squad & Service page in the Talent Marketplace lays everything out clearly
 3. **Open a Squad's Detail Page** to inspect their step-by-step methodology, exact deliverables, and past case studies.
 4. **Click "Hire Squad" or "Connect"** to fill out a simple project brief sharing your goals, target timeline, and estimated budget range.
 5. **Meet the Lead Architect** for an alignment session, lock in your project blueprint inside TruQalis, and watch your product come to life with live milestone visibility!
+
+---
+
+# Part 2: Developer Reference
+
+> **For Developers:** The Talent Marketplace spans two places: the standalone public **Next.js 16.2 portal** in `d:\TruQalis\talents` (default port `3001`) and the **in-Studio Marketplace view** inside `d:\TruQalis\client`.
+
+## 1. Squad Discovery & Engagement Flow
+
+```mermaid
+flowchart LR
+    Data["marketplace-services-data.ts\n(MARKETPLACE_SERVICES[])"] --> Catalog["talents/app/page.tsx\n(Search + Category Filter + SquadCard)"]
+    Catalog -->|"/squads/[slug]"| Detail["squad-detail-view.tsx\n(4 Phases, Deliverables, Case Studies)"]
+    Catalog -->|"Hire / Connect"| Modal["hire-squad-modal.tsx\n(Captures Scope, Timeline & Budget)"]
+    Detail -->|"Hire / Connect"| Modal
+```
+
+## 2. Key Codebase Files
+
+### A. Public Talents Web App (`d:\TruQalis\talents\`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `app/page.tsx` | Main marketplace home page (`http://localhost:3001`). Computes unique domain categories dynamically, filters squads by title/description/category/techStack/deliverables, and renders marketplace FAQs. |
+| `app/squads/[slug]/page.tsx` | Dynamic route rendering the deep-dive blueprint and case studies for a single squad. |
+| `components/squad-card.tsx` | Summary card displaying verification badge, domain category, team roles, turnaround time, and tech tags. |
+| `components/squad-detail-view.tsx` | Detailed view of execution phases, concrete deliverables, tech stack groups, testimonials, and technical FAQs. |
+| `components/hire-squad-modal.tsx` | Interactive inquiry modal capturing client requirements, target milestones, and budget range. |
+| `components/talent-navbar.tsx` & `talent-footer.tsx` | Marketplace navigation header (with direct *Hire a Squad* trigger) and footer. |
+| `lib/marketplace-services-data.ts` | Single source of truth defining `ServiceDetail` TypeScript types and the `MARKETPLACE_SERVICES` catalog array. |
+
+### B. In-Studio Marketplace View (`d:\TruQalis\client\`)
+
+| File / Folder | Plain-English Role |
+| :--- | :--- |
+| `client/src/pages/MarketplacePage.jsx` | Mounted at `/marketplace` inside TruQalis Studio PWA for browsing client opportunity briefs and leads. |
+| `client/src/components/Marketplace/MarketplaceCard.jsx` & `LeadDetailsModal.jsx` | Renders opportunity brief cards and the detailed brief modal (seeded by `client/src/data/dummyMarketplaceLeads.js` ahead of Lead Reveal Coin rollout). |
+
+## 3. Where to Make Changes (Developer Tips)
+
+* **Adding a new Domain Squad:** Add a new `ServiceDetail` object to `MARKETPLACE_SERVICES` in `talents/lib/marketplace-services-data.ts` with a unique `slug`. The category filter pill on `app/page.tsx` and the `/squads/[slug]` detail page will pick it up automatically!
+* **Port reminder when running locally:** Both `talents` (`next dev -p 3001`) and `mcp` (`PORT=3001`) default to port `3001`. If running both at the same time on one machine, start `talents` on another port (e.g., `npx next dev -p 3002`) or change `PORT` in `mcp/.env`.
