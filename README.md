@@ -1,1 +1,0 @@
-Truqalis Project Testing
