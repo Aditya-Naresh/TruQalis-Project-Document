@@ -4,9 +4,6 @@ Welcome to the official **TruQalis** documentation folder!
 
 Every guide inside this folder is written in **clear, simple English** and follows a consistent **Two-Part Layout** so both non-technical teammates and engineers can find exactly what they need fast:
 
-* **Part 1 — Simple Guide:** Explains what the feature is, why it exists, what problems it solves, and how to use it step by step without confusing jargon.
-* **Part 2 — Developer Reference:** Maps the feature directly to its real codebase files, local Dexie & MongoDB schemas, Express & MCP routes, visual Mermaid data-flow diagrams, and *"Where to make changes"* maintenance tips.
-
 ---
 
 ## Where Should You Start? (Reading Order by Role)
