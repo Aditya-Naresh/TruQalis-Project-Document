@@ -18,54 +18,40 @@ TruQalis bridges that gap: **Humans design the business rules visually, and AI b
 
 ## The 5 Big Market Problems TruQalis Solves (28 Real-World Challenges)
 
-### 1. Changing Client Expectations (3 Challenges)
-1. **Modular Micro-Service Delivery:** Instead of giant "all-or-nothing" projects that drag on for a year, clients want focused, modular services — supported by TruQalis's modular Studio tools and **Specialist Squads Marketplace**.
-2. **Complex Modern Systems:** Apps today juggle structured tables, flexible documents, outside payment/messaging services, and AI features — all modeled visually inside TruQalis.
-3. **Real-Time Project Transparency:** Clients hate waiting for weekly update emails. The **Client Transparency Panel** gives them a password-protected, live read-only window into real progress.
+### 1. Changing Client Expectations
+- **Shift to Microservices:** Moving from traditional end-to-end development to building, extending, and integrating existing systems through microservices — an approach many teams are still adapting to.
+- **Increasing System Complexity:** Modern applications need to bring together diverse data structures, third-party integrations, and AI capabilities.
+- **Demand for Transparency:** Clients expect real-time visibility into project progress rather than relying on periodic status updates.
 
 ---
 
-### 2. Changing Human Roles (2 Challenges)
-4. **Bridging the Knowledge Gap:** When new developers join or the entire team maintaining code changes or gets replaced, they waste days (or weeks) hunting for scattered docs, asking unavailable previous team members, and reverse-engineering how the system works — many projects have little to no documentation at all. **Living Project Memory**, visual diagrams, and clear API rules let new or replacement teams ramp up in minutes instead of weeks.
-5. **Lack Of Operational Management:** Gives teams a repeatable order of work — *Research & Slices → Database Plan → API Rules → Sprint Tasks → Quality Checks → AI Prompts → Client Handover* — instead of chaotic improvisation.
+### 2. Changing Human Roles
+- **Bridging the Knowledge Gap:** When new developers join or teams get replaced, they waste days hunting for missing documentation. TruQalis's Living Project Memory, visual diagrams, and clear API rules let new teams ramp up in minutes instead of weeks.
+- **Lack of Operational Management:** Teams often lack a repeatable workflow, leading to chaotic handoffs and missed steps. TruQalis provides a clear order of work — Research & Slices → Database Plan → API Rules → Sprint Tasks → Quality Checks → AI Prompts → Client Handover.
 
 ---
 
-### 3. Fixing AI Bottlenecks (6 Challenges)
-6. **Stops AI Guessing (Hallucinations):** Our AI Connection delivers 100% verified project facts — zero made-up tables or fake API links.
-7. **Beats AI Memory Limits:** Sends compact, focused pieces instead of giant documents that overwhelm AI chat windows.
-8. **Keeps Business Plans Fresh:** Whenever your team updates a table or requirement in TruQalis, connected AI tools automatically get the latest version.
-9. **Adds Real Industry Knowledge:** **Community Blueprints** provide proven setups for healthcare, fintech, e-commerce, billing, security, and 50+ popular integrations.
-10. **Connects Disconnected Tools:** Plugs 13+ AI coding editors and chat tools directly into your single TruQalis project workspace.
-11. **Improves AI Prompt Quality:** Dedicated prompt testing, versioning, and live AI cost estimation inside the **AI API Model Config Tool**.
+### 3. Fixing AI Bottlenecks
+- **Stops AI Hallucinations:** TruQalis's AI Connection delivers 100% verified project facts — no made-up tables or fake API links.
+- **Beats AI Memory Limits:** Sends compact, focused pieces instead of overwhelming AI chat windows with massive documents.
+- **Keeps Plans Fresh:** Updates automatically propagate to connected AI tools whenever your team changes a table or requirement.
+- **Adds Industry Knowledge:** Community Blueprints provide proven patterns for healthcare, fintech, e-commerce, billing, security, and 50+ integrations.
+- **Connects Tools Directly:** Works with 13+ AI coding editors and chat tools in one unified workspace.
+- **Improves Prompt Quality:** Test, version, and track AI costs in the dedicated AI API Model Config Tool.
 
 ---
 
-### 4. Protecting Team Profitability (16 Profit-Leak Challenges)
-
-TruQalis directly stops the **16 everyday traps** that silently eat away agency and product profits:
-
-12. **Unclear requirements** → Locked down early with categorized **Document Slices** and flowcharts.
-13. **Unrealistic deadlines** → Estimated honestly using **Work Breakdown** and **Sprint Planning**.
-14. **Unpaid scope creep** → Tracked via change history and **Ripple-Effect Alerts** when plans shift mid-project.
-15. **Project delays** → Eliminated with instant zero-wait app speed and clear blocked-task boards.
-16. **Wildly guessing what clients want** → Replaced by direct client previews and feedback threads in the **Client Panel**.
-17. **Messy team coordination** → Solved with clear workspace roles and per-tool member permissions.
-18. **Losing key teammates mid-project** → Every decision, diagram, API, and **Living Project Memory** stays safely stored so new teammates catch up in minutes.
-19. **Small team capacity limits** → Multiplied by grounded AI speed plus on-demand squads in the **Talent Marketplace**.
-20. **Hard to find true domain specialists** → Solved by pre-vetted industry squads with proven blueprints.
-21. **Scattered or lost documentation** → Everything lives cleanly inside one searchable project workspace.
-22. **Information trapped in separate silos** → Database fields link directly into API designs inside the same project.
-23. **Stressful client handovers** → One-click exports for PDFs, SQL, 9-language starter models, Postman, and OpenAPI.
-24. **Boring repetitive setup work** → Skipped by cloning ready-made **Community Blueprints** and using the Offline Simulator.
-25. **Teammates wearing too many hats** → Focused workspaces show each person only the tools relevant to their job.
-26. **Outdated specs** → Teams edit live Studio tools that sync directly to the cloud and AI search.
-27. **Paying for 6–8 separate monthly subscriptions** → Replaces separate diagramming, wiki, Jira, Postman, QA, prompt, and client-portal apps with **one unified platform**.
+### 4. Protecting Team Profitability
+- **Lock Down Requirements Early:** Unclear requirements and unpaid scope creep destroy margins. TruQalis uses Document Slices and Ripple-Effect Alerts to track changes and prevent mid-project surprises.
+- **Stop Information Silos:** Database fields, APIs, and project knowledge scattered across tools drain productivity. TruQalis keeps everything connected and searchable in one workspace.
+- **Scale Small Teams:** Limited capacity is offset by AI-powered workflows and access to vetted specialist squads in the Talent Marketplace without long hiring timelines.
+- **Cut Tool Bloat:** Replace 6–8 monthly subscriptions (diagramming, wiki, Jira, Postman, QA tools, etc.) with one unified platform.
+- **Streamline Handovers:** One-click exports to PDFs, SQL, Postman, OpenAPI, and starter code eliminate painful, error-prone manual work.
 
 ---
 
-### 5. Protecting Human Critical Thinking (Challenge #28)
-28. **Stopping "Autopilot" Mistakes:** When teams let AI generate entire apps blindly with one click, nobody truly understands how the business logic works — until something breaks in front of paying customers. TruQalis builds in **healthy, purposeful thinking checkpoints**: humans design the tables, lock the API rules, review ripple-effect warnings, and define quality checks *first*, keeping human judgment firmly in the driver's seat.
+### 5. Protecting Human Critical Thinking
+- **Stopping "Autopilot" Mistakes:** When teams let AI generate entire apps blindly, nobody truly understands the business logic — until it breaks in production. TruQalis builds in thinking checkpoints: humans design the tables, lock the API rules, review ripple-effect warnings, and define quality checks first, keeping human judgment in the driver's seat.
 
 ---
 
