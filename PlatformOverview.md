@@ -16,10 +16,10 @@ TruQalis bridges that gap: **Humans design the business rules visually, and AI b
 
 ---
 
-## The 5 Big Market Problems TruQalis Solves (28 Real-World Challenges)
+## The 5 Big Market Problems TruQalis Solves
 
 ### 1. Changing Client Expectations
-- **Shift to Microservices:** Moving from traditional end-to-end development to building, extending, and integrating existing systems through microservices — an approach many teams are still adapting to.
+- **Shift to Microservices:** Teams are moving from building everything from scratch to working with, extending, and integrating existing systems through microservices — a paradigm shift requiring new skills and workflows that many teams are still learning to navigate.
 - **Increasing System Complexity:** Modern applications need to bring together diverse data structures, third-party integrations, and AI capabilities.
 - **Demand for Transparency:** Clients expect real-time visibility into project progress rather than relying on periodic status updates.
 
