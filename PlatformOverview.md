@@ -27,7 +27,7 @@ TruQalis bridges that gap: **Humans design the business rules visually, and AI b
 
 ### 2. Changing Human Roles (2 Challenges)
 4. **Bridging the Knowledge Gap ("Contextual Blindness"):** Project managers and non-technical founders cannot read raw code, while developers sometimes miss how a small database edit breaks other screens. Visual diagrams, health scores, and **Ripple-Effect Alerts** make everything visible to everyone.
-5. **A Clear Step-by-Step Playbook:** Gives teams a repeatable order of work — *Research & Slices → Database Plan → API Rules → Sprint Tasks → Quality Checks → AI Prompts → Client Handover* — instead of chaotic improvisation.
+5. **Lack Of Operational Management:** Gives teams a repeatable order of work — *Research & Slices → Database Plan → API Rules → Sprint Tasks → Quality Checks → AI Prompts → Client Handover* — instead of chaotic improvisation.
 
 ---
 
