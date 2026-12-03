@@ -12,9 +12,9 @@ If your AI assistant cannot see your exact database tables, API rules, requireme
 
 ## Why Is TruQalis's AI Connection Different?
 
-### 1. Zero AI Guessing Inside the Connection
+### 1. Accurate AI Guessing Inside the Connection
 * TruQalis's AI Connection Server does **not** make things up or rewrite your rules on its own.
-* Its job is 100% honest and accurate: deliver the **exact facts** your human team designed inside TruQalis straight to your AI assistant.
+* Its job is honest and accurate: deliver the **exact facts** your human team designed inside TruQalis straight to your AI assistant.
 
 ### 2. Smart Two-Way Search (Finds Both Exact Names & Meaning)
 When your AI asks a question about your project, TruQalis searches your plans in **two smart ways at the same time**:
