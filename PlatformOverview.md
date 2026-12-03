@@ -26,7 +26,7 @@ TruQalis bridges that gap: **Humans design the business rules visually, and AI b
 ---
 
 ### 2. Changing Human Roles (2 Challenges)
-4. **Bridging the Knowledge Gap ("Contextual Blindness"):** Project managers and non-technical founders cannot read raw code, while developers sometimes miss how a small database edit breaks other screens. Visual diagrams, health scores, and **Ripple-Effect Alerts** make everything visible to everyone.
+4. **Bridging the Knowledge Gap:** When new developers join or the entire team maintaining code changes or gets replaced, they waste days (or weeks) hunting for scattered docs, asking unavailable previous team members, and reverse-engineering how the system works — many projects have little to no documentation at all. **Living Project Memory**, visual diagrams, and clear API rules let new or replacement teams ramp up in minutes instead of weeks.
 5. **Lack Of Operational Management:** Gives teams a repeatable order of work — *Research & Slices → Database Plan → API Rules → Sprint Tasks → Quality Checks → AI Prompts → Client Handover* — instead of chaotic improvisation.
 
 ---
@@ -42,7 +42,9 @@ TruQalis bridges that gap: **Humans design the business rules visually, and AI b
 ---
 
 ### 4. Protecting Team Profitability (16 Profit-Leak Challenges)
+
 TruQalis directly stops the **16 everyday traps** that silently eat away agency and product profits:
+
 12. **Unclear requirements** → Locked down early with categorized **Document Slices** and flowcharts.
 13. **Unrealistic deadlines** → Estimated honestly using **Work Breakdown** and **Sprint Planning**.
 14. **Unpaid scope creep** → Tracked via change history and **Ripple-Effect Alerts** when plans shift mid-project.
